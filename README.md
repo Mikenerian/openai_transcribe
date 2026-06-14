@@ -1,4 +1,4 @@
-# OpenAI Transcribe
+# 音声文字起こし GUI アプリ
 
 **「安価に文字起こし（音声テキスト化）を実現する方法」**
 
@@ -6,171 +6,107 @@ note: [【ライター必見！】ChatGPTを生み出したOpenAIは音声文字
 
 ※以降の説明にはClaudeを活用しています。
 
-音声ファイルを自動的にテキスト化し、要約まで作成する統合ツールです。OpenAI の Whisper API と GPT-4 を活用して、長時間の音声ファイルを効率的に処理します。
+音声ファイルをドラッグアンドドロップするだけでテキスト化・要約まで行えるデスクトップアプリです。OpenAI の `gpt-4o-mini-transcribe` と `gpt-4-turbo` を活用し、コマンドライン不要で非エンジニアでも使えます。
+
+> CLIで使いたい場合は [main ブランチ](../../tree/main) をご参照ください。
 
 ## 機能
 
-- 📝 **並列文字起こし**: OpenAI Whisper API を使用した高精度な音声認識
-- 📋 **自動要約**: GPT-4 による読みやすい要約の生成
-- ⚡ **メモリ効率**: 大容量ファイルにも対応した省メモリ設計
-- 🔄 **リトライ機能**: API エラー時の自動再試行
+- **ドラッグアンドドロップ**: 音声ファイルをウィンドウにドロップするだけで処理開始
+- **文字起こし**: OpenAI `gpt-4o-mini-transcribe` による高精度な音声認識
+- **要約モード**: GPT-4 による要約を ON/OFF で切り替え可能
+- **設定の永続化**: APIキー・モデル設定をアプリ内に保存（リポジトリには含まれません）
+- **結果の保存**: 文字起こし結果は音声ファイルと同じフォルダに `.txt` で保存
 
 ## 対応形式
 
-- **音声**: MP3, M4A, WAV
+- **入力**: MP3, M4A, WAV
 - **出力**: UTF-8 テキストファイル
 
 ## 前提条件
 
-### 必須
-
 1. **OpenAI API キー**
    - [OpenAI Platform](https://platform.openai.com/api-keys) でアカウント作成・API キー取得
-  ※事前に残高を確認ください
+   - ※事前に残高を確認ください
 
 2. **ffmpeg**
    ```bash
-   # macOS
    brew install ffmpeg
-   
-   # Ubuntu/Debian
-   sudo apt install ffmpeg
-   
-   # Windows
-   # https://ffmpeg.org/download.html からダウンロード
    ```
 
-3. **Python 3.8+**
+3. **Python 3.10+**
 
 ## セットアップ
 
-### 1. リポジトリのクローン
-
 ```bash
-git clone <repository-url>
+git clone https://github.com/Mikenerian/openai_transcribe.git
 cd openai_transcribe
-```
+git checkout app
 
-### 2. 仮想環境の作成・アクティベート
-
-```bash
 python -m venv env
-source env/bin/activate  # Windows: env\Scripts\activate
-```
+source env/bin/activate
 
-### 3. 依存関係のインストール
-
-```bash
 pip install -r requirements.txt
 ```
 
-### 4. 環境変数の設定
-
-`.env` ファイルを作成し、OpenAI API キーを設定：
+## 起動方法
 
 ```bash
-echo "OPENAI_API_KEY=your_api_key_here" > .env
+source env/bin/activate
+python gui_app.py
 ```
 
-## 使用方法
+## 使い方
 
-### 基本的なワークフロー
-
-1. **音声ファイルを配置** → `input/` フォルダ
-2. **文字起こし実行** → `main.py`
-3. **要約作成** → `summarize.py`
-
-### 1. 音声ファイルの文字起こし
-
-```bash
-# 音声ファイルを input/ フォルダに配置
-cp your_audio.mp3 input/
-
-# 文字起こし実行
-python main.py
-```
-
-**処理フロー:**
-- `input/*.{mp3,m4a,wav}` → 分割 → `converted/`
-- `converted/*.mp3` → 文字起こし → `converted/*.txt`
-- `converted/*.txt` → 結合 → `output/*.txt`
-
-### 2. テキストの要約
-
-```bash
-# output/ フォルダの全テキストファイルを要約
-python summarize.py
-
-# 特定ファイルのみ要約
-python summarize.py your_file.txt
-```
-
-**処理フロー:**
-- `output/*.txt` → 要約 → `summarized/*_summary.txt`
+1. **初回起動時**: 右上の「⚙ 設定」から OpenAI API キーを入力して保存
+2. **音声ファイルをドロップ**（またはエリアをクリックしてファイルを選択）
+3. 必要に応じて「要約モード」をチェック
+4. 「▶ 処理開始」をクリック
+5. 完了後、結果テキストが表示され、音声ファイルと同じフォルダに `.txt` が保存される
 
 ## ディレクトリ構造
 
 ```
 openai_transcribe/
-├── input/           # 元の音声ファイル
-├── converted/       # 分割された音声・テキスト（中間ファイル）
-├── output/          # 結合されたテキストファイル
-├── summarized/      # 要約されたテキストファイル
-├── main.py          # 音声文字起こしメイン処理
-├── summarize.py     # テキスト要約処理
-├── requirements.txt # 依存関係
-└── .env            # 環境変数（自分で作成）
+├── gui_app.py        # アプリ起動エントリポイント
+├── config_store.py   # 設定の永続化（~/.config/whisper_gui/）
+├── gui/
+│   ├── app.py        # メインウィンドウ
+│   ├── main_panel.py # DnD エリア・コントロール
+│   ├── settings_panel.py # 設定ダイアログ
+│   ├── result_panel.py   # 結果テキスト表示
+│   └── worker.py     # バックグラウンド処理スレッド
+├── main.py           # 文字起こしコアロジック（GUI から利用）
+├── summarize.py      # 要約コアロジック（GUI から利用）
+└── requirements.txt
 ```
 
-## 設定のカスタマイズ
+## .app としてビルド（配布用）
 
-### 音声分割設定（main.py）
+macOS アプリとしてパッケージ化し、ダブルクリックで起動できる形式にできます。
 
-```python
-@dataclass
-class Config:
-    split_time: int = 20 * 60 * 1000  # 分割時間（ミリ秒）
-    overlap: int = 20 * 1000          # 重複時間（ミリ秒）
-    max_workers: int = 3              # 並列処理数
-    max_retries: int = 3              # リトライ回数
+```bash
+source env/bin/activate
+pyinstaller --windowed --name "音声文字起こし" \
+  --add-data "main.py:." \
+  --add-data "summarize.py:." \
+  --add-data "config_store.py:." \
+  --add-data "gui:gui" \
+  gui_app.py
 ```
 
-### 要約設定（summarize.py）
-
-```python
-@dataclass 
-class SummaryConfig:
-    model: str = 'gpt-4-turbo'        # 使用モデル
-    target_length: int = 2000         # 目標文字数
-    max_workers: int = 2              # 並列処理数
-```
+ビルド完了後、`dist/音声文字起こし.app` を相手に渡すだけで使えます。
 
 ## トラブルシューティング
 
-### よくあるエラー
+**APIキーエラー**
+→ 「⚙ 設定」から正しい API キー（`sk-` で始まる）を入力してください
 
-**APIキー関連**
-```
-ValueError: OpenAI APIキーが設定されていません
-```
-→ `.env` ファイルに正しいAPIキーを設定してください
+**ffmpeg が見つからない**
+→ `brew install ffmpeg` を実行してください
 
-**ffmpeg関連**
-```
-FileNotFoundError: [Errno 2] No such file or directory: 'ffmpeg'
-```
-→ ffmpegをインストールしてください
-
-**レート制限**
-```
-RateLimitError: Rate limit exceeded
-```
-→ 自動的にリトライされます。APIプランの確認をしてください
-
-### ログの確認
-
-- 文字起こし: `transcribe.log`
-- 要約処理: `summarize.log`
+**レート制限エラー**
+→ 自動的にリトライされます。しばらく待つか API プランを確認してください
 
 ## ライセンス
 
@@ -183,5 +119,5 @@ pull request、issueは歓迎しますが、肝心の管理者の実力はClaude
 ## 注意事項
 
 - 本リポジトリが提供する機能によるアウトプットは個人利用の範囲で使用してください
-- API使用量に注意し、定期的に利用状況を確認してください
-- 機密情報を含む音声の処理時は、OpenAIのデータ利用ポリシーを確認してください
+- API 使用量に注意し、定期的に利用状況を確認してください
+- 機密情報を含む音声の処理時は、OpenAI のデータ利用ポリシーを確認してください
