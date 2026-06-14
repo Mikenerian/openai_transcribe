@@ -34,12 +34,17 @@ class Config:
 config = Config()
 
 
-# ログの設定
+# ログの設定（.app 実行時はカレントディレクトリが / になるため書き込み可能な場所を使用）
+if getattr(sys, 'frozen', False):
+    _log_path = os.path.join(os.path.expanduser('~'), '.config', 'whisper_gui', 'transcribe.log')
+    os.makedirs(os.path.dirname(_log_path), exist_ok=True)
+else:
+    _log_path = 'transcribe.log'
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('transcribe.log'),
+        logging.FileHandler(_log_path),
         logging.StreamHandler(sys.stdout)
     ]
 )
