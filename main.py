@@ -193,7 +193,7 @@ def transcribe_audio_with_retry(converted_dir: str, file_name: str, client: Open
         try:
             with open(file_path, "rb") as mp3_audio:
                 transcript = client.audio.transcriptions.create(
-                    model="whisper-1",
+                    model="gpt-4o-mini-transcribe",
                     file=mp3_audio
                 )
                 logger.info(f"テキスト化成功: {file_name}")
