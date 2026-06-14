@@ -8,3 +8,8 @@ summarized/
 __pycache__/
 transcribe.log
 summarize.log
+
+# PyInstaller
+dist/
+build/
+*.spec
